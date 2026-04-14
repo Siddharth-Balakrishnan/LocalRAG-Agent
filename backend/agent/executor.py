@@ -8,35 +8,36 @@ def execute_query(session_id: str, query: str, db: Session) -> str:
     # 1. Add user message to history
     add_message(session_id, "user", query, db)
     
-    # 2. Get conversation history
+    # 2. Get past history
     history = get_history(session_id, db)
     
-    # 3. Classify query
+    # 3. Classify query & Gather Context
     route = classify_query(query)
-    
-    # 4. Gather context based on route
     context = ""
+    
     if route in ["rag", "web"]:
         tools = get_available_tools()
         tool_func = tools[route]
         context = tool_func(query)
     
-    # 5. Build prompt
-    prompt = f"System: You are a helpful AI assistant.\n"
+    # 4. Construct messages for Chat API
+    messages = []
+    
+    # System context
+    sys_content = "You are a helpful AI assistant."
     if context:
-         prompt += f"Context information:\n{context}\n\n"
-         
-    # Add recent history (e.g. last 5 messages)
-    for msg in history[-5:]:
-        role = "User" if msg["role"] == "user" else "Assistant"
-        prompt += f"{role}: {msg['content']}\n"
+        sys_content += f"\nAnswer using the provided context only:\n{context}"
+        
+    messages.append({"role": "system", "content": sys_content})
     
-    prompt += "Assistant: "
+    # Add history + latest question
+    for msg in history[-5:]: # limit to last 5 interactions to prevent context overflow
+        messages.append({"role": msg["role"], "content": msg["content"]})
+        
+    # 5. Generate response from LLM
+    response = generate_response(messages)
     
-    # 6. Generate response from LLM
-    response = generate_response(prompt)
-    
-    # 7. Save assistant response to history
+    # 6. Save assistant response to history
     add_message(session_id, "assistant", response, db)
     
     return response
