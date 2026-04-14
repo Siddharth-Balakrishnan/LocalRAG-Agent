@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+requests
+python-dotenv
+sqlalchemy
+psycopg2-binary
+chromadb
+duckduckgo-search
+llama-index-core
+llama-index-vector-stores-chroma
+llama-index-embeddings-huggingface
